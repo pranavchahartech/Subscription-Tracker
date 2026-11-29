@@ -62,25 +62,3 @@ jobs:
           else
             echo "No Ansible YAML files found under infra/ansible yet — skipping."
           fi
-
-  # ─── Puppet Parser Validate ─────────────────────────────────────────────────
-  puppet-validate:
-    name: Puppet parser validate
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Puppet parser
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y puppet
-
-      - name: Validate Puppet manifests
-        run: |
-          if [ -d infra/puppet ] && find infra/puppet -name "*.pp" | grep -q .; then
-            find infra/puppet -name "*.pp" -print0 | xargs -0 -n1 puppet parser validate
-          else
-            echo "No Puppet manifests found under infra/puppet yet — skipping."
-          fi

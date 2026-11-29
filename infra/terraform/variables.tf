@@ -39,13 +39,13 @@ variable "my_ip_cidr" {
 }
 
 variable "app_instance_type" {
-  description = "EC2 instance type for app-host (Docker + SubSpace containers + Puppet agent + NRPE)"
+  description = "EC2 instance type for app-host (Docker + SubSpace containers + NRPE)"
   type        = string
   default     = "t3.small"
 }
 
 variable "ops_instance_type" {
-  description = "EC2 instance type for ops-host (Puppet Server + Nagios Core)"
+  description = "EC2 instance type for ops-host (Nagios Core monitoring server)"
   type        = string
-  default     = "t3.medium"
+  default     = "t3.small"
 }

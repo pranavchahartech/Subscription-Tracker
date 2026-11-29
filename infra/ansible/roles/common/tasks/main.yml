@@ -1,5 +1,5 @@
 ---
-# Common role: base system packages and internal VPC hostname resolution
+# Common role: base packages, SSH hardening, and internal VPC hostname resolution
 
 - name: Update apt package cache and install common utilities
   ansible.builtin.apt:
@@ -15,11 +15,32 @@
       - unzip
     state: present
 
-- name: Ensure ops-host and puppet resolve to ops-host private IP in /etc/hosts
+- name: Enforce SSH hardening without disabling key-based ubuntu access
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (common role)
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+    dest: /etc/ssh/sshd_config.d/01-subspace-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Restart SSH
+
+- name: Ensure SSH service is enabled and running
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: started
+    enabled: true
+
+- name: Ensure ops-host resolves to ops-host private IP in /etc/hosts
   ansible.builtin.lineinfile:
     path: /etc/hosts
-    regexp: '\s+puppet\s+ops-host$'
-    line: "{{ hostvars[groups['ops_host'][0]]['private_ip'] }} puppet ops-host"
+    regexp: '\s+ops-host$'
+    line: "{{ hostvars[groups['ops_host'][0]]['private_ip'] }} ops-host"
     state: present
   when:
     - groups['ops_host'] is defined

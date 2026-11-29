@@ -62,7 +62,7 @@ resource "aws_security_group" "app_host" {
 
 resource "aws_security_group" "ops_host" {
   name        = "subspace-ops-host-sg"
-  description = "Security group for SubSpace ops-host (SSH from control node, Nagios UI from user, Puppet from app-host)"
+  description = "Security group for SubSpace ops-host (SSH from control node, Nagios UI from user)"
   vpc_id      = data.aws_vpc.default.id
 
   tags = {
@@ -110,7 +110,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_nrpe" {
 
 resource "aws_vpc_security_group_egress_rule" "app_egress_all" {
   security_group_id = aws_security_group.app_host.id
-  description       = "Allow all outbound traffic (apt, GHCR image pulls, Puppet agent -> ops-host)"
+  description       = "Allow all outbound traffic (apt, GHCR image pulls)"
   ip_protocol       = "-1"
   cidr_ipv4         = "0.0.0.0/0"
 }
@@ -135,25 +135,16 @@ resource "aws_vpc_security_group_ingress_rule" "ops_nagios_http" {
   cidr_ipv4         = var.my_ip_cidr
 }
 
-resource "aws_vpc_security_group_ingress_rule" "ops_puppet" {
-  security_group_id            = aws_security_group.ops_host.id
-  description                  = "Allow Puppet Server communication (port 8140) from app-host only"
-  ip_protocol                  = "tcp"
-  from_port                    = 8140
-  to_port                      = 8140
-  referenced_security_group_id = aws_security_group.app_host.id
-}
-
 resource "aws_vpc_security_group_egress_rule" "ops_egress_all" {
   security_group_id = aws_security_group.ops_host.id
-  description       = "Allow all outbound traffic (apt, Puppet packages, NRPE checks -> app-host)"
+  description       = "Allow all outbound traffic (apt, NRPE and HTTP checks -> app-host)"
   ip_protocol       = "-1"
   cidr_ipv4         = "0.0.0.0/0"
 }
 
 # ── EC2 Instances ────────────────────────────────────────────────────────────
 
-# Application host: Docker, SubSpace containers, Puppet agent, and NRPE agent
+# Application host: Docker, SubSpace containers, and NRPE agent
 resource "aws_instance" "app_host" {
   ami                         = data.aws_ami.ubuntu_24_04.id
   instance_type               = var.app_instance_type
@@ -174,7 +165,7 @@ resource "aws_instance" "app_host" {
   }
 }
 
-# Operations host: Puppet Server and Nagios Core monitoring server
+# Operations host: Nagios Core monitoring server
 resource "aws_instance" "ops_host" {
   ami                         = data.aws_ami.ubuntu_24_04.id
   instance_type               = var.ops_instance_type
