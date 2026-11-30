@@ -137,7 +137,7 @@ resource "aws_vpc_security_group_ingress_rule" "ops_nagios_http" {
 
 resource "aws_vpc_security_group_egress_rule" "ops_egress_all" {
   security_group_id = aws_security_group.ops_host.id
-  description       = "Allow all outbound traffic (apt, NRPE and HTTP checks -> app-host)"
+  description       = "Allow all outbound traffic (apt, NRPE and HTTP checks to app-host)"
   ip_protocol       = "-1"
   cidr_ipv4         = "0.0.0.0/0"
 }
