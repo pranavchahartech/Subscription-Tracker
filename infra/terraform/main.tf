@@ -163,6 +163,11 @@ resource "aws_instance" "app_host" {
     Role    = "app-host"
     Project = var.project_name
   }
+
+  # Prevent instance replacement when Canonical releases a newer Ubuntu 24.04 AMI
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }
 
 # Operations host: Nagios Core monitoring server
@@ -183,6 +188,11 @@ resource "aws_instance" "ops_host" {
     Name    = "subspace-ops-host"
     Role    = "ops-host"
     Project = var.project_name
+  }
+
+  # Prevent instance replacement when Canonical releases a newer Ubuntu 24.04 AMI
+  lifecycle {
+    ignore_changes = [ami]
   }
 }
 
