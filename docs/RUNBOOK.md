@@ -53,14 +53,7 @@ cd Subscription-Tracker
 
 ## 3. Provision Infrastructure with Terraform
 
-1. Find your control node's public IP and your workstation/laptop's public IP:
-
-   ```bash
-   # On the control node:
-   curl -s https://checkip.amazonaws.com
-   ```
-
-2. Create `infra/terraform/terraform.tfvars` from the example template:
+1. Create `infra/terraform/terraform.tfvars` from the example template:
 
    ```bash
    cd infra/terraform
@@ -68,17 +61,16 @@ cd Subscription-Tracker
    nano terraform.tfvars
    ```
 
-   Set your real `/32` CIDR ranges (never `0.0.0.0/0`):
+   SSH (port 22) is restricted to the default VPC CIDR (where your control node runs), and `my_ip_cidr` defaults to `0.0.0.0/0` for demo access to port 80 (or set your `/32` IP to restrict it):
 
    ```hcl
    aws_region          = "ap-southeast-2"
    project_name        = "SubSpace"
    ssh_public_key_path = "~/.ssh/devops-key.pub"
-   admin_cidr          = "<CONTROL_NODE_PUBLIC_IP>/32"
-   my_ip_cidr          = "<YOUR_LAPTOP_PUBLIC_IP>/32"
+   my_ip_cidr          = "0.0.0.0/0"
    ```
 
-3. Validate, preview, and apply:
+2. Validate, preview, and apply:
 
    ```bash
    terraform fmt -check -recursive
@@ -88,7 +80,7 @@ cd Subscription-Tracker
    terraform apply
    ```
 
-4. Confirm the outputs and verify that Terraform generated `infra/ansible/inventory.ini`:
+3. Confirm the outputs and verify that Terraform generated `infra/ansible/inventory.ini`:
 
    ```bash
    terraform output
@@ -213,7 +205,13 @@ cd ../terraform && terraform output
 
 ---
 
-## 7. Teardown (`terraform destroy`)
+## 7. Stopping and Starting Instances
+
+Both `app-host` and `ops-host` have dedicated Elastic IPs (`aws_eip`), and Ansible connects to them over their private VPC IPs (`ansible_host`). After stopping and starting the EC2 instances, the public IPs of both `app-host` and `ops-host` stay the same, so **nothing needs to be re-run** (no `terraform apply` or `ansible-playbook` required).
+
+---
+
+## 8. Teardown (`terraform destroy`)
 
 When you finish your demo, destroy all Terraform-managed resources from the control node:
 
@@ -222,11 +220,11 @@ cd ~/Subscription-Tracker/infra/terraform
 terraform destroy
 ```
 
-Type `yes` when prompted. Terraform terminates both `app-host` and `ops-host`, deletes their 20 GB `gp3` root volumes, deletes both security groups and the EC2 key pair, and removes `infra/ansible/inventory.ini`.
+Type `yes` when prompted. Terraform terminates both `app-host` and `ops-host`, deletes their 20 GB `gp3` root volumes, releases both Elastic IPs, deletes both security groups and the EC2 key pair, and removes `infra/ansible/inventory.ini`.
 
 ---
 
-## 8. Cost-Control Checklist
+## 9. Cost-Control Checklist
 
 Run through these checks immediately after `terraform destroy` to avoid surprise AWS charges:
 
@@ -243,7 +241,7 @@ Run through these checks immediately after `terraform destroy` to avoid surprise
     --filters "Name=status,Values=available" \
     --query "Volumes[].[VolumeId,Size,VolumeType]" --output table
   ```
-- [ ] **Check for Elastic IPs** (none are created by this setup, confirm 0 unassociated EIPs):
+- [ ] **Check for unassociated Elastic IPs** (confirm both EIPs were released by `terraform destroy`, 0 remaining):
   ```bash
   aws ec2 describe-addresses --region ap-southeast-2 --output table
   ```

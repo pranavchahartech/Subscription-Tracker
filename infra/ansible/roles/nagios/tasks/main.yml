@@ -45,6 +45,13 @@
     mode: "0644"
   notify: Restart Apache2
 
+- name: Allow access from all IPs in /etc/nagios4/apache2.conf
+  ansible.builtin.replace:
+    path: /etc/nagios4/apache2.conf
+    regexp: '^\s*Require ip .*$'
+    replace: '        Require all granted'
+  notify: Reload Apache2
+
 - name: Enable Nagios4 Apache site configuration
   ansible.builtin.command:
     cmd: a2enconf nagios4-cgi

@@ -18,24 +18,10 @@ variable "ssh_public_key_path" {
   default     = "~/.ssh/devops-key.pub"
 }
 
-variable "admin_cidr" {
-  description = "Control node public IP in CIDR notation (e.g. 203.0.113.10/32) allowed to SSH into both EC2 hosts"
-  type        = string
-
-  validation {
-    condition     = var.admin_cidr != "0.0.0.0/0"
-    error_message = "admin_cidr must not be 0.0.0.0/0. Restrict SSH to your control node IP/32."
-  }
-}
-
 variable "my_ip_cidr" {
-  description = "Your workstation public IP in CIDR notation (e.g. 203.0.113.20/32) allowed to access the app (port 80) and Nagios UI (port 80)"
+  description = "CIDR block allowed to access the app (port 80) and Nagios UI (port 80); defaults to 0.0.0.0/0 for demo"
   type        = string
-
-  validation {
-    condition     = var.my_ip_cidr != "0.0.0.0/0"
-    error_message = "my_ip_cidr must not be 0.0.0.0/0. Restrict app and Nagios access to your IP/32."
-  }
+  default     = "0.0.0.0/0"
 }
 
 variable "app_instance_type" {

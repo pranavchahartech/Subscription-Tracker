@@ -74,11 +74,11 @@ resource "aws_security_group" "ops_host" {
 
 resource "aws_vpc_security_group_ingress_rule" "app_ssh" {
   security_group_id = aws_security_group.app_host.id
-  description       = "Allow SSH from control node only"
+  description       = "Allow SSH from inside default VPC (control node)"
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
-  cidr_ipv4         = var.admin_cidr
+  cidr_ipv4         = data.aws_vpc.default.cidr_block
 }
 
 resource "aws_vpc_security_group_ingress_rule" "app_http" {
@@ -119,11 +119,11 @@ resource "aws_vpc_security_group_egress_rule" "app_egress_all" {
 
 resource "aws_vpc_security_group_ingress_rule" "ops_ssh" {
   security_group_id = aws_security_group.ops_host.id
-  description       = "Allow SSH from control node only"
+  description       = "Allow SSH from inside default VPC (control node)"
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
-  cidr_ipv4         = var.admin_cidr
+  cidr_ipv4         = data.aws_vpc.default.cidr_block
 }
 
 resource "aws_vpc_security_group_ingress_rule" "ops_nagios_http" {
@@ -196,6 +196,35 @@ resource "aws_instance" "ops_host" {
   }
 }
 
+# ── Elastic IPs ──────────────────────────────────────────────────────────────
+# Keep public IPs static across EC2 stop/start cycles.
+
+resource "aws_eip" "app_host" {
+  domain = "vpc"
+
+  tags = {
+    Name = "subspace-app-host-eip"
+  }
+}
+
+resource "aws_eip_association" "app_host" {
+  instance_id   = aws_instance.app_host.id
+  allocation_id = aws_eip.app_host.id
+}
+
+resource "aws_eip" "ops_host" {
+  domain = "vpc"
+
+  tags = {
+    Name = "subspace-ops-host-eip"
+  }
+}
+
+resource "aws_eip_association" "ops_host" {
+  instance_id   = aws_instance.ops_host.id
+  allocation_id = aws_eip.ops_host.id
+}
+
 # ── Ansible Inventory Generation ─────────────────────────────────────────────
 
 # Automatically write infra/ansible/inventory.ini using the newly created IPs
@@ -208,10 +237,10 @@ resource "local_file" "ansible_inventory" {
     # Re-run `terraform apply` to refresh IP addresses.
 
     [app_host]
-    app-host ansible_host=${aws_instance.app_host.public_ip} private_ip=${aws_instance.app_host.private_ip}
+    app-host ansible_host=${aws_instance.app_host.private_ip} private_ip=${aws_instance.app_host.private_ip}
 
     [ops_host]
-    ops-host ansible_host=${aws_instance.ops_host.public_ip} private_ip=${aws_instance.ops_host.private_ip}
+    ops-host ansible_host=${aws_instance.ops_host.private_ip} private_ip=${aws_instance.ops_host.private_ip}
 
     [all:vars]
     ansible_user=ubuntu
